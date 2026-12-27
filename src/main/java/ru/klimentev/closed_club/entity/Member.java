@@ -1,6 +1,9 @@
 package ru.klimentev.closed_club.entity;
 import jakarta.persistence.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "members")
 public class Member {
@@ -14,6 +17,13 @@ public class Member {
     private String firstName;
     @Column(name = "middle_name", length = 100)
     private String middleName;
+
+    @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<QrCode> qrCodes = new ArrayList<>();
+
+    public List<QrCode> getQrCodes() {
+        return qrCodes;
+    }
 
     public Member() {}
 
