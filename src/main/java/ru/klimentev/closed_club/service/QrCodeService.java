@@ -24,7 +24,7 @@ public class QrCodeService {
     }
 
     @Transactional
-    public QrCodeResponseDto create(QrCodeRequestDto dto) {
+    public QrCodeResponseDto create(QrCodeRequestDto dto){
         Member member = memberRepository.findById(dto.memberId())
                 .orElseThrow(() -> new NotFoundException("Member not found: " + dto.memberId()));
 
