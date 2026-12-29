@@ -13,9 +13,9 @@ import java.time.Instant;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(NotFoundException.class)
+    @ExceptionHandler({MemberNotFoundException.class, QrCodeNotFoundException.class})
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public ErrorResponseDto handleNotFound(NotFoundException ex) {
+    public ErrorResponseDto handleNotFound(RuntimeException ex) {
         return new ErrorResponseDto(
                 HttpStatus.NOT_FOUND.value(),
                 ex.getMessage(),
@@ -33,9 +33,9 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
+    @ExceptionHandler(QrCodeAlreadyExistsException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
-    public ErrorResponseDto handleIllegalArgument(IllegalArgumentException ex) {
+    public ErrorResponseDto handleQrCodeAlreadyExists(QrCodeAlreadyExistsException ex) {
         return new ErrorResponseDto(
                 HttpStatus.CONFLICT.value(),
                 ex.getMessage(),

@@ -10,7 +10,7 @@ import ru.klimentev.closed_club.service.QrCodeService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/qr-codes")
+@RequestMapping("/api/v1/qr-codes")
 public class QrCodeController {
     private final QrCodeService qrCodeService;
 

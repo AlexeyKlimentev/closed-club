@@ -6,7 +6,10 @@ import ru.klimentev.closed_club.dto.QrCodeRequestDto;
 import ru.klimentev.closed_club.dto.QrCodeResponseDto;
 import ru.klimentev.closed_club.entity.Member;
 import ru.klimentev.closed_club.entity.QrCode;
-import ru.klimentev.closed_club.exception.NotFoundException;
+import ru.klimentev.closed_club.exception.MemberNotFoundException;
+import ru.klimentev.closed_club.exception.QrCodeAlreadyExistsException;
+import ru.klimentev.closed_club.exception.QrCodeNotFoundException;
+import ru.klimentev.closed_club.mapper.QrCodeMapper;
 import ru.klimentev.closed_club.repository.MemberRepository;
 import ru.klimentev.closed_club.repository.QrCodeRepository;
 
@@ -17,63 +20,67 @@ import java.util.UUID;
 public class QrCodeService {
     private final QrCodeRepository qrCodeRepository;
     private final MemberRepository memberRepository;
+    private final QrCodeMapper qrCodeMapper;
 
-    public QrCodeService(QrCodeRepository qrCodeRepository, MemberRepository memberRepository) {
+    public QrCodeService(
+            QrCodeRepository qrCodeRepository,
+            MemberRepository memberRepository,
+            QrCodeMapper qrCodeMapper
+    ) {
         this.qrCodeRepository = qrCodeRepository;
         this.memberRepository = memberRepository;
+        this.qrCodeMapper = qrCodeMapper;
     }
 
     @Transactional
-    public QrCodeResponseDto create(QrCodeRequestDto dto){
+    public QrCodeResponseDto create(QrCodeRequestDto dto) {
         Member member = memberRepository.findById(dto.memberId())
-                .orElseThrow(() -> new NotFoundException("Member not found: " + dto.memberId()));
+                .orElseThrow(() -> new MemberNotFoundException(dto.memberId()));
 
         UUID code = (dto.code() != null) ? dto.code() : UUID.randomUUID();
         if (qrCodeRepository.existsByCode(code)) {
-            throw new IllegalArgumentException("Code already exists: " + code);
+            throw new QrCodeAlreadyExistsException(code);
         }
 
-        QrCode qrCode = new QrCode();
-        qrCode.setCode(code);
-        qrCode.setMember(member);
+        QrCode qrCode = qrCodeMapper.toEntity(code, member);
         QrCode saved = qrCodeRepository.save(qrCode);
-        return toDto(saved);
+        return qrCodeMapper.toDto(saved);
     }
 
     @Transactional
     public QrCodeResponseDto update(Long id, QrCodeRequestDto dto) {
         QrCode qrCode = qrCodeRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("QrCode  not found: " + id));
+                .orElseThrow(() -> new QrCodeNotFoundException(id));
         Member member = memberRepository.findById(dto.memberId())
-                .orElseThrow(() -> new NotFoundException("Member not found: " + dto.memberId()));
+                .orElseThrow(() -> new MemberNotFoundException(dto.memberId()));
 
         if (dto.code() != null && !dto.code().equals(qrCode.getCode())) {
             if (qrCodeRepository.existsByCode(dto.code())) {
-                throw new IllegalArgumentException("Code already exists: " + dto.code());
+                throw new QrCodeAlreadyExistsException(dto.code());
             }
             qrCode.setCode(dto.code());
         }
 
         qrCode.setMember(member);
         QrCode saved = qrCodeRepository.save(qrCode);
-        return toDto(saved);
+        return qrCodeMapper.toDto(saved);
     }
 
     @Transactional(readOnly = true)
     public List<QrCodeResponseDto> getByMemberId(Long memberId) {
         if (!memberRepository.existsById(memberId)) {
-            throw new NotFoundException("Member not found: " + memberId);
+            throw new MemberNotFoundException(memberId);
         }
         return qrCodeRepository.findAllByMemberId(memberId)
                 .stream()
-                .map(this::toDto)
+                .map(qrCodeMapper::toDto)
                 .toList();
     }
 
     @Transactional
     public void delete(Long id) {
         if (!qrCodeRepository.existsById(id)) {
-            throw new NotFoundException("QrCode not found: " + id);
+            throw new QrCodeNotFoundException(id);
         }
         qrCodeRepository.deleteById(id);
     }
@@ -82,23 +89,14 @@ public class QrCodeService {
     public List<QrCodeResponseDto> getAll() {
         return qrCodeRepository.findAll()
                 .stream()
-                .map(this::toDto)
+                .map(qrCodeMapper::toDto)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public QrCodeResponseDto getById(Long id) {
         QrCode qrCode = qrCodeRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("QrCode not found: " + id));
-        return toDto(qrCode);
+                .orElseThrow(() -> new QrCodeNotFoundException(id));
+        return qrCodeMapper.toDto(qrCode);
     }
-
-    private QrCodeResponseDto toDto(QrCode qrCode) {
-        return new QrCodeResponseDto(
-                qrCode.getId(),
-                qrCode.getCode(),
-                qrCode.getMember().getId()
-        );
-    }
-
 }

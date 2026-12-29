@@ -10,7 +10,7 @@ import ru.klimentev.closed_club.dto.EntryResponseDto;
 import ru.klimentev.closed_club.service.ClubEntryService;
 
 @RestController
-@RequestMapping("/api/entry")
+@RequestMapping("/api/v1/entry")
 public class ClubEntryController {
     private final ClubEntryService clubEntryService;
 

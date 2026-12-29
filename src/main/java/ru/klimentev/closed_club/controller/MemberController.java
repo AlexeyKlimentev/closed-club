@@ -10,7 +10,7 @@ import ru.klimentev.closed_club.service.MemberService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/members")
+@RequestMapping("/api/v1/members")
 public class MemberController {
     private final MemberService memberService;
 

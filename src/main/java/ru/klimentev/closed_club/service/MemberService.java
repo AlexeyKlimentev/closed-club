@@ -5,7 +5,8 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.klimentev.closed_club.dto.MemberRequestDto;
 import ru.klimentev.closed_club.dto.MemberResponseDto;
 import ru.klimentev.closed_club.entity.Member;
-import ru.klimentev.closed_club.exception.NotFoundException;
+import ru.klimentev.closed_club.exception.MemberNotFoundException;
+import ru.klimentev.closed_club.mapper.MemberMapper;
 import ru.klimentev.closed_club.repository.MemberRepository;
 
 import java.util.List;
@@ -13,36 +14,33 @@ import java.util.List;
 @Service
 public class MemberService {
     private final MemberRepository repository;
+    private final MemberMapper mapper;
 
-    public MemberService(MemberRepository repository) {
+    public MemberService(MemberRepository repository, MemberMapper mapper) {
         this.repository = repository;
+        this.mapper = mapper;
     }
 
     @Transactional
     public MemberResponseDto create(MemberRequestDto dto) {
-        Member member = new Member();
-        member.setLastName(dto.lastName());
-        member.setFirstName(dto.firstName());
-        member.setMiddleName(dto.middleName());
+        Member member = mapper.toEntity(dto);
         Member saved = repository.save(member);
-        return toDto(saved);
+        return mapper.toDto(saved);
     }
 
     @Transactional
     public MemberResponseDto update(Long id, MemberRequestDto dto) {
         Member member = repository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Member not found: " + id));
-        member.setLastName(dto.lastName());
-        member.setFirstName(dto.firstName());
-        member.setMiddleName(dto.middleName());
+                .orElseThrow(() -> new MemberNotFoundException(id));
+        mapper.updateEntity(dto, member);
         Member saved = repository.save(member);
-        return toDto(saved);
+        return mapper.toDto(saved);
     }
 
     @Transactional
     public void delete(Long id) {
         if (!repository.existsById(id)) {
-            throw new NotFoundException("Member not found: " + id);
+            throw new MemberNotFoundException(id);
         }
         repository.deleteById(id);
     }
@@ -51,23 +49,14 @@ public class MemberService {
     public List<MemberResponseDto> getAll() {
         return repository.findAll()
                 .stream()
-                .map(this::toDto)
+                .map(mapper::toDto)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public MemberResponseDto getById(Long id) {
         Member member = repository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Member not found: " + id));
-        return toDto(member);
-    }
-
-    private MemberResponseDto toDto(Member member) {
-        return  new MemberResponseDto(
-                member.getId(),
-                member.getLastName(),
-                member.getFirstName(),
-                member.getMiddleName()
-        );
+                .orElseThrow(() -> new MemberNotFoundException(id));
+        return mapper.toDto(member);
     }
 }
